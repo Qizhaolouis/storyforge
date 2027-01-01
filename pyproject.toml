@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "storyforge"
+version = "0.1.0"
+description = "Reader-first AI novel generation with a story bible and an AI-freedom dial"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Qi Zhao" }]
+keywords = ["ai", "novel", "fiction", "storytelling", "interactive-fiction"]
+
+[project.scripts]
+storyforge = "storyforge.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Qizhaolouis/storyforge"
+
+[tool.setuptools]
+packages = ["storyforge"]
