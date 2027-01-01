@@ -168,6 +168,21 @@ class ModeTest(unittest.TestCase):
             self.assertTrue(app.project.secret_twists)
 
 
+    def test_intensity_dial_and_age_gate(self):
+        from storyforge.generator import intensity_rules
+        project = sample_project()
+        project.intensity = 80
+        self.assertIn("Adult romance", intensity_rules(project))
+        self.assertIn("adult (18+)", intensity_rules(project))
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            app = App(Path(tmp) / "novel.json")
+            app.generate({"premise": "都市重逢", "intensity": 90})
+            self.assertEqual(app.project.intensity, 60)  # capped, no 18+
+            app.generate({"intensity": 90, "adult_confirmed": True})
+            self.assertEqual(app.project.intensity, 90)
+
+
 class AppTest(unittest.TestCase):
     def test_generate_flow_persists(self):
         import tempfile

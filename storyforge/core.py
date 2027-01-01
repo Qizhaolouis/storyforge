@@ -66,6 +66,8 @@ class Project:
     timeline: list[TimelineEvent] = field(default_factory=list)
     chapters: list[Chapter] = field(default_factory=list)
     default_freedom: int = 50      # 0 = strict to bible, 100 = free rein
+    intensity: int = 30            # romance intensity dial, any mode
+    adult_confirmed: bool = False  # 18+ confirmed for intensity > 60
     mode: str = "reader"           # reader | learn | choose | roleplay |
                                    # mystery | bedtime
     player_character: str = ""     # roleplay: character the user plays
@@ -114,6 +116,8 @@ class Project:
             timeline=[TimelineEvent(**e) for e in data.get("timeline", [])],
             chapters=[Chapter(**c) for c in data.get("chapters", [])],
             default_freedom=data.get("default_freedom", 50),
+            intensity=data.get("intensity", 30),
+            adult_confirmed=data.get("adult_confirmed", False),
             mode=data.get("mode", "reader"),
             player_character=data.get("player_character", ""),
             language=data.get("language", "auto"),

@@ -86,6 +86,10 @@ border:1px solid var(--line);font-weight:400;text-align:left}
 <label>禁忌（不要出现）</label><input id="taboos" placeholder="例：不要超自然，不要主角光环">
 <label>AI 自由度 <span class="freedom-val" id="fval"></span></label>
 <input type="range" id="freedom" min="0" max="100" value="80">
+<label>情感强度 <span class="freedom-val" id="ival"></span></label>
+<input type="range" id="intensity" min="0" max="100" value="30">
+<label style="font-size:13px"><input type="checkbox" id="adult" style="width:auto">
+ 我已满 18 岁（强度 &gt; 60 时需要）</label>
 <small id="fdesc" style="color:var(--muted)"></small>
 <label id="steerlabel">下一章你想往哪走（可空，空着就是让 AI 给你惊喜）</label>
 <textarea id="steering" placeholder="例：多一点感情线，少打斗"></textarea>
@@ -145,6 +149,8 @@ function fdesc(v){return v<=25?"严格模式：只扩写大纲，不发明新人
 function syncFreedom(){$("fval").textContent=$("freedom").value;
  $("fdesc").textContent=fdesc(+$("freedom").value)}
 $("freedom").oninput=syncFreedom;
+function syncIntensity(){$("ival").textContent=$("intensity").value}
+$("intensity").oninput=syncIntensity;syncIntensity();
 async function api(path,body){const r=await fetch(path,{method:body?"POST":"GET",
  headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
  return r.json()}
@@ -201,6 +207,7 @@ async function generate(steering){
   genre:$("genre").value,tone:$("tone").value,taboos:$("taboos").value,
   mode:$("mode").value,player_character:$("player").value,
   language:$("novellang").value,surprise_engine:$("surprise").checked,
+  intensity:+$("intensity").value,adult_confirmed:$("adult").checked,
   learning_subject:$("subject").value,
   learning_level:$("level").value,learning_goals:$("goals").value,
   freedom:+$("freedom").value,steering:steering??$("steering").value});
@@ -250,6 +257,12 @@ class App:
         p.default_freedom = freedom
         if "surprise_engine" in payload:
             p.surprise_engine = bool(payload["surprise_engine"])
+        if "intensity" in payload:
+            p.intensity = max(0, min(100, int(payload["intensity"])))
+        if "adult_confirmed" in payload:
+            p.adult_confirmed = bool(payload["adult_confirmed"])
+        if p.intensity > 60 and not p.adult_confirmed:
+            p.intensity = 60  # age gate: cap until 18+ confirmed
         if p.surprise_engine and not p.secret_twists and p.premise:
             arc = generate_secret_arc(p.title, p.premise, p.language)
             p.secret_twists = [vars(t) for t in arc.twists]

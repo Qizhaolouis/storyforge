@@ -68,6 +68,32 @@ def freedom_rules(freedom: int) -> str:
     )
 
 
+def intensity_rules(project: Project) -> str:
+    """Romance intensity is a dial inside normal fiction, not a genre.
+    All characters in romantic arcs are adults; consent is explicit in
+    behavior, never assumed from silence."""
+    level = max(0, min(100, project.intensity))
+    if level <= 30:
+        band = ("Sweet/clean: longing, glances, almost-moments. "
+                "Fade out before anything explicit.")
+    elif level <= 60:
+        band = ("Steamy romance: kissing, desire, tension and aftermath "
+                "on the page; intimate scenes fade at the threshold.")
+    elif level <= 85:
+        band = ("Adult romance: intimate scenes between consenting adults "
+                "may be written with emotional focus and sensory detail, "
+                "serving character and relationship, never gratuitous.")
+    else:
+        band = ("High-intensity adult romance between consenting adults: "
+                "frank and immersive, still anchored in character, "
+                "relationship stakes, and consequences.")
+    return (f"Romance intensity: {level}/100. {band} "
+            "Every character in a romantic arc is an adult (18+). "
+            "Consent must be clear in words or unmistakable action. "
+            "Relationship progression is earned over chapters; do not "
+            "skip stages the story has not built.")
+
+
 def surprise_block(project: Project, chapter: Chapter) -> str:
     if not project.surprise_engine or not project.secret_twists:
         return ""
@@ -114,6 +140,7 @@ Reader steering for this chapter: {steering or '(none)'}
 AI freedom: {chapter.freedom}/100
 {freedom_rules(chapter.freedom)}
 {mode_rules(project)}
+{intensity_rules(project)}
 
 {surprise_block(project, chapter)}
 
