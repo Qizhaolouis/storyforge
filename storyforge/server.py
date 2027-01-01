@@ -17,6 +17,7 @@ from pathlib import Path
 from .consistency import check_chapter
 from .core import Chapter, Character, Project, TimelineEvent
 from .generator import default_generator
+from .twists import generate_secret_arc
 
 UI = r"""<!DOCTYPE html>
 <html lang="zh"><head><meta charset="utf-8">
@@ -89,6 +90,8 @@ border:1px solid var(--line);font-weight:400;text-align:left}
 <label id="steerlabel">下一章你想往哪走（可空，空着就是让 AI 给你惊喜）</label>
 <textarea id="steering" placeholder="例：多一点感情线，少打斗"></textarea>
 <button class="ghost" id="mic">🎤 按住说话（语音输入）</button>
+<label><input type="checkbox" id="surprise" checked style="width:auto">
+ 惊喜引擎：AI 在后台埋你不知道的反转，提前铺垫、到期揭晓</label>
 <button id="gen">生成下一章</button>
 <div id="issues"></div>
 </section>
@@ -197,7 +200,7 @@ async function generate(steering){
  const r=await api("/api/generate",{title:$("title").value,premise:$("premise").value,
   genre:$("genre").value,tone:$("tone").value,taboos:$("taboos").value,
   mode:$("mode").value,player_character:$("player").value,
-  language:$("novellang").value,
+  language:$("novellang").value,surprise_engine:$("surprise").checked,
   learning_subject:$("subject").value,
   learning_level:$("level").value,learning_goals:$("goals").value,
   freedom:+$("freedom").value,steering:steering??$("steering").value});
@@ -226,6 +229,11 @@ class App:
     def save(self) -> None:
         self.project.save(self.path)
 
+    def public_project(self) -> dict:
+        data = self.project.to_dict()
+        data.pop("secret_twists", None)  # surprises stay secret
+        return data
+
     def generate(self, payload: dict) -> dict:
         p = self.project
         for key in ("title", "premise", "genre", "tone", "mode",
@@ -240,6 +248,11 @@ class App:
         self.taboos = payload.get("taboos", self.taboos)
         freedom = int(payload.get("freedom", p.default_freedom))
         p.default_freedom = freedom
+        if "surprise_engine" in payload:
+            p.surprise_engine = bool(payload["surprise_engine"])
+        if p.surprise_engine and not p.secret_twists and p.premise:
+            arc = generate_secret_arc(p.title, p.premise, p.language)
+            p.secret_twists = [vars(t) for t in arc.twists]
         number = max([c.number for c in p.chapters], default=0) + 1
         chapter = Chapter(number=number, freedom=freedom, status="drafted")
         result = self.generator.generate(
@@ -259,9 +272,12 @@ class App:
         for clue in delta.get("clues_add") or []:
             if clue not in p.clues:
                 p.clues.append(clue)
+        for twist in p.secret_twists:
+            if twist["reveal_chapter"] <= number:
+                twist["revealed"] = True
         issues = check_chapter(p, chapter)
         self.save()
-        return {"project": p.to_dict(), "choices": result.choices,
+        return {"project": self.public_project(), "choices": result.choices,
                 "issues": [{"severity": i.severity, "message": i.message}
                            for i in issues]}
 
@@ -284,7 +300,7 @@ def make_handler(app: App):
 
         def do_GET(self):
             if self.path == "/api/project":
-                self._json(app.project.to_dict())
+                self._json(app.public_project())
             elif self.path == "/api/export":
                 self._send(app.project.export_markdown().encode(),
                            "text/markdown; charset=utf-8")
@@ -302,7 +318,7 @@ def make_handler(app: App):
                     ("name", "role", "description", "goals", "status")
                     if payload.get(k)}))
                 app.save()
-                self._json(app.project.to_dict())
+                self._json(app.public_project())
             elif self.path == "/api/timeline":
                 order = max([e.order for e in app.project.timeline],
                             default=0) + 1
@@ -311,7 +327,7 @@ def make_handler(app: App):
                     when=payload.get("when", ""), order=order,
                     locked=bool(payload.get("locked"))))
                 app.save()
-                self._json(app.project.to_dict())
+                self._json(app.public_project())
             else:
                 self.send_response(404)
                 self.end_headers()

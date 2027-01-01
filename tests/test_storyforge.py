@@ -150,6 +150,24 @@ class ModeTest(unittest.TestCase):
         self.assertIn(banned[0], prompt)
 
 
+    def test_surprise_engine_hidden_arc(self):
+        from storyforge.twists import generate_secret_arc, surprise_directive
+        arc = generate_secret_arc("记忆棋局", "棋手赌上记忆", "zh")
+        self.assertEqual(len(arc.twists), 3)
+        early = surprise_directive(arc, chapter=1)
+        self.assertIn("Foreshadow", early)
+        reveal = surprise_directive(arc, chapter=3)
+        self.assertIn("REVEAL NOW", reveal)
+        # Secrets never leak into the public project payload.
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            app = App(Path(tmp) / "novel.json")
+            out = app.generate({"title": "记忆棋局",
+                                "premise": "棋手赌上记忆", "freedom": 85})
+            self.assertNotIn("secret_twists", out["project"])
+            self.assertTrue(app.project.secret_twists)
+
+
 class AppTest(unittest.TestCase):
     def test_generate_flow_persists(self):
         import tempfile

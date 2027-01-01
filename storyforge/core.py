@@ -71,6 +71,8 @@ class Project:
     player_character: str = ""     # roleplay: character the user plays
     language: str = "auto"         # novel language: auto|zh|en|es|ja|ko|fr|de
     clues: list[str] = field(default_factory=list)  # mystery: clue ledger
+    surprise_engine: bool = True   # hidden twists beyond user instruction
+    secret_twists: list[dict] = field(default_factory=list)  # never in UI
     # Learn mode: real knowledge woven into the fiction.
     learning_subject: str = ""     # e.g. "唐朝历史" / "Spanish B1" / "物理"
     learning_level: str = ""       # e.g. "入门" / "高考" / "B1"
@@ -116,6 +118,8 @@ class Project:
             player_character=data.get("player_character", ""),
             language=data.get("language", "auto"),
             clues=data.get("clues", []),
+            surprise_engine=data.get("surprise_engine", True),
+            secret_twists=data.get("secret_twists", []),
             learning_subject=data.get("learning_subject", ""),
             learning_level=data.get("learning_level", ""),
             learning_goals=data.get("learning_goals", []),

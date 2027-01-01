@@ -27,6 +27,7 @@ from dataclasses import dataclass
 
 from .core import Chapter, Project
 from .repetition import avoid_list
+from .twists import SecretArc, Twist, surprise_directive
 
 
 LANGUAGES = {
@@ -65,6 +66,13 @@ def freedom_rules(freedom: int) -> str:
         "established character identities, and locked timeline events. "
         "End on a hook that makes the reader tap 'next chapter'."
     )
+
+
+def surprise_block(project: Project, chapter: Chapter) -> str:
+    if not project.surprise_engine or not project.secret_twists:
+        return ""
+    arc = SecretArc(twists=[Twist(**t) for t in project.secret_twists])
+    return surprise_directive(arc, chapter.number)
 
 
 def build_prompt(project: Project, chapter: Chapter,
@@ -106,6 +114,8 @@ Reader steering for this chapter: {steering or '(none)'}
 AI freedom: {chapter.freedom}/100
 {freedom_rules(chapter.freedom)}
 {mode_rules(project)}
+
+{surprise_block(project, chapter)}
 
 Style rules (anti-AI-tell):
 - Vary sentence length hard: fragments next to long sentences.
