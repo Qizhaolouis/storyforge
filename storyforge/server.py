@@ -54,7 +54,13 @@ border:1px solid var(--line);font-weight:400;text-align:left}
 <option value="reader">📖 读者模式：给方向，AI 写你没想过的剧情</option>
 <option value="learn">🎓 学习模式：小说里学真实历史/语言/知识</option>
 <option value="choose">🎮 自选模式：文字游戏，你的选择有后果</option>
+<option value="roleplay">🎭 角色扮演：你扮演一个角色，打字或说话推进</option>
+<option value="mystery">🔍 侦探模式：公平线索，你来指认凶手</option>
+<option value="bedtime">🌙 睡前模式：安静治愈，听着入睡</option>
 </select>
+<div id="rolefields" style="display:none">
+<label>你扮演的角色</label><input id="player" placeholder="例：林晚（留空则扮演主角）">
+</div>
 <div id="learnfields" style="display:none">
 <label>学习科目</label><input id="subject" placeholder="唐朝历史 / 西班牙语 / 物理">
 <label>水平</label><input id="level" placeholder="入门 / 高考 / B1">
@@ -69,8 +75,9 @@ border:1px solid var(--line);font-weight:400;text-align:left}
 <label>AI 自由度 <span class="freedom-val" id="fval"></span></label>
 <input type="range" id="freedom" min="0" max="100" value="80">
 <small id="fdesc" style="color:var(--muted)"></small>
-<label>下一章你想往哪走（可空，空着就是让 AI 给你惊喜）</label>
+<label id="steerlabel">下一章你想往哪走（可空，空着就是让 AI 给你惊喜）</label>
 <textarea id="steering" placeholder="例：多一点感情线，少打斗"></textarea>
+<button class="ghost" id="mic">🎤 按住说话（语音输入）</button>
 <button id="gen">生成下一章</button>
 <div id="issues"></div>
 </section>
@@ -105,9 +112,22 @@ async function api(path,body){const r=await fetch(path,{method:body?"POST":"GET"
  headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
  return r.json()}
 $("mode").onchange=()=>{$("learnfields").style.display=
- $("mode").value==="learn"?"block":"none"};
+ $("mode").value==="learn"?"block":"none";
+ $("rolefields").style.display=$("mode").value==="roleplay"?"block":"none";
+ $("steerlabel").textContent=$("mode").value==="roleplay"?
+  "你的台词 / 行动（打字或点麦克风说话）":
+  "下一章你想往哪走（可空，空着就是让 AI 给你惊喜）"};
+$("mic").onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){$("mic").textContent="🎤 当前浏览器不支持语音输入，请打字";return}
+ const rec=new SR();rec.lang="zh-CN";rec.interimResults=false;
+ $("mic").textContent="🎤 正在听…说完自动填入";
+ rec.onresult=e=>{$("steering").value=e.results[0][0].transcript;
+  $("mic").textContent="🎤 按住说话（语音输入）"};
+ rec.onerror=()=>{$("mic").textContent="🎤 没听清，再试一次"};
+ rec.start()};
 function render(){
  $("mode").value=project.mode||"reader";$("mode").onchange();
+ $("player").value=project.player_character||"";
  $("subject").value=project.learning_subject||"";
  $("level").value=project.learning_level||"";
  $("goals").value=(project.learning_goals||[]).join(",");
@@ -141,7 +161,8 @@ async function generate(steering){
  $("gen").disabled=true;$("gen").textContent="AI 正在写…";
  const r=await api("/api/generate",{title:$("title").value,premise:$("premise").value,
   genre:$("genre").value,tone:$("tone").value,taboos:$("taboos").value,
-  mode:$("mode").value,learning_subject:$("subject").value,
+  mode:$("mode").value,player_character:$("player").value,
+  learning_subject:$("subject").value,
   learning_level:$("level").value,learning_goals:$("goals").value,
   freedom:+$("freedom").value,steering:steering??$("steering").value});
  project=r.project;render();
@@ -172,7 +193,8 @@ class App:
     def generate(self, payload: dict) -> dict:
         p = self.project
         for key in ("title", "premise", "genre", "tone", "mode",
-                    "learning_subject", "learning_level"):
+                    "learning_subject", "learning_level",
+                    "player_character"):
             if payload.get(key):
                 setattr(p, key, payload[key])
         if payload.get("learning_goals"):
@@ -198,6 +220,9 @@ class App:
         for flag in delta.get("flags_add") or []:
             if flag not in p.flags:
                 p.flags.append(flag)
+        for clue in delta.get("clues_add") or []:
+            if clue not in p.clues:
+                p.clues.append(clue)
         issues = check_chapter(p, chapter)
         self.save()
         return {"project": p.to_dict(), "choices": result.choices,

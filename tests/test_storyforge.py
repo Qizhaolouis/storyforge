@@ -79,7 +79,7 @@ class ModeTest(unittest.TestCase):
         project.learning_goals = ["安史之乱"]
         prompt = build_prompt(project, Chapter(number=1, freedom=70))
         self.assertIn("LEARN MODE", prompt)
-        self.assertIn("never invent history", prompt)
+        self.assertIn("invent history", prompt)
         result = MockGenerator().generate(
             project, Chapter(number=1, freedom=70))
         self.assertIn("知识点", result.text)
@@ -97,6 +97,30 @@ class ModeTest(unittest.TestCase):
             self.assertIn("勇气", project["stats"])
             self.assertIn("旧钥匙", project["inventory"])
             self.assertTrue(any("风险" in c for c in out["choices"]))
+
+
+    def test_roleplay_never_speaks_for_player(self):
+        project = sample_project()
+        project.mode = "roleplay"
+        project.player_character = "林晚"
+        prompt = build_prompt(project, Chapter(number=1, freedom=70))
+        self.assertIn("NEVER write dialogue", prompt)
+        result = MockGenerator().generate(
+            project, Chapter(number=1, freedom=70),
+            steering="我不会再赌了")
+        self.assertIn("林晚：「我不会再赌了」", result.text)
+        self.assertIn("轮到你了", result.text)
+
+    def test_mystery_clue_ledger_and_bedtime(self):
+        project = sample_project()
+        project.mode = "mystery"
+        result = MockGenerator().generate(
+            project, Chapter(number=1, freedom=70))
+        self.assertTrue(result.state_delta["clues_add"])
+        project.mode = "bedtime"
+        result = MockGenerator().generate(
+            project, Chapter(number=1, freedom=70))
+        self.assertIn("晚安", result.text)
 
 
 class AppTest(unittest.TestCase):

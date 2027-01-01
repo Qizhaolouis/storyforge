@@ -131,6 +131,40 @@ Rules:
 - Failure is allowed and interesting; do not rescue the player.
 - End at a decision point with 3 choices that trade off risk, cost,
   and information."""
+    if project.mode == "roleplay":
+        player = project.player_character or "the protagonist"
+        return f"""
+ROLEPLAY MODE. The user plays {player}. You are the narrator and every
+other character. The user's typed or spoken lines are {player}'s exact
+words and actions.
+Rules:
+- NEVER write dialogue or decisions for {player}. Stop at their turn.
+- Other characters react in character, remember what {player} said,
+  and pursue their own goals; they may lie, refuse, or surprise.
+- Keep scenes turn-sized: narrate, let NPCs act/speak, then hand the
+  scene back with a clear opening for the user's next line.
+- Track relationship shifts caused by the user's words."""
+    if project.mode == "mystery":
+        clues = "; ".join(project.clues) or "(none yet)"
+        return f"""
+MYSTERY MODE. Fair-play detective fiction. Clues so far: {clues}.
+Rules:
+- Plant 1-2 new verifiable clues per chapter; every clue must be
+  consistent with the hidden solution. No clue may be retconned.
+- Suspects have motives and alibis; red herrings must be explainable.
+- End with the updated clue ledger and let the reader accuse, search,
+  or interrogate. If the reader accuses correctly with evidence,
+  confirm and reveal; if wrong, show why the evidence fails."""
+    if project.mode == "bedtime":
+        return """
+BEDTIME MODE. A calming story to fall asleep to.
+Rules:
+- Low stakes, warm tone, no horror, no cliffhanger stress, no sudden
+  loud twists. Gentle wonder instead of suspense.
+- Shorter chapters, slower pacing, sensory comfort (warmth, rain,
+  lamplight, safe places).
+- End each chapter at a restful pause; the story can always wait
+  until tomorrow."""
     return """
 READER MODE. The user is a reader, not an author. They gave a rough
 direction; deliver a plot they did not think of."""
@@ -261,6 +295,65 @@ class MockGenerator:
                 choices = ["Use the old key on the locked door (risk: unknown)",
                            "Gather information first (cost: time)",
                            "Force a confrontation (risk: direct conflict)"]
+        elif project.mode == "roleplay":
+            player = project.player_character or hero
+            user_line = steering or ("……" if zh else "...")
+            if zh:
+                paragraphs = [
+                    f"【旁白】{direction}。{other}抬起头，目光落在{player}身上，"
+                    f"像是在重新估量这个人。",
+                    f"{player}：「{user_line}」",
+                    f"{other}沉默了两秒，忽然笑了：「有意思。那我们就按你的"
+                    f"规矩来——不过后果，你自己担。」他把一样东西推到桌子中央，"
+                    f"没有再说话，等着{player}的下一步。",
+                    f"【轮到你了】打字或点麦克风说话，{other}在等你的回应。",
+                ]
+                choices = ["追问他到底想要什么", "拿起桌上的东西",
+                           "转身离开，看他会不会拦"]
+            else:
+                paragraphs = [
+                    f"[Narrator] {direction}. {other} looked up, "
+                    f"reassessing {player}.",
+                    f"{player}: \"{user_line}\"",
+                    f"{other} was silent for two seconds, then smiled. "
+                    f"\"Interesting. Your rules, then. But the "
+                    f"consequences are yours.\" Something slid across "
+                    f"the table. {other} waited.",
+                    f"[Your turn] Type or tap the mic. {other} is "
+                    f"waiting for your reply.",
+                ]
+                choices = ["Ask what they really want",
+                           "Take the object on the table",
+                           "Walk away and see if they stop you"]
+        elif project.mode == "mystery":
+            clue = (f"第{chapter.number}章线索：现场留下的痕迹与"
+                    f"{other}的说法对不上") if zh else (
+                    f"Chapter {chapter.number} clue: the traces at the "
+                    f"scene contradict {other}'s account")
+            state_delta = {"clues_add": [clue]}
+            if zh:
+                paragraphs.append(f"【线索账本更新】{clue}。")
+                choices = ["指认凶手并出示证据", "搜查现场找新线索",
+                           f"单独审问{other}"]
+            else:
+                paragraphs.append(f"[Clue ledger updated] {clue}.")
+                choices = ["Accuse the culprit with evidence",
+                           "Search the scene for new clues",
+                           f"Interrogate {other} alone"]
+        elif project.mode == "bedtime":
+            if zh:
+                paragraphs.append(
+                    "夜色慢慢沉下来，灯光是暖的，雨声很远。故事停在一个"
+                    "舒服的地方，像一本书合上时夹好的书签。明天再继续，"
+                    "也完全来得及。晚安。")
+                choices = ["再听一小段", "就到这里，睡觉了"]
+            else:
+                paragraphs.append(
+                    "The night settled gently, the lamplight warm, the "
+                    "rain far away. The story paused at a comfortable "
+                    "place, like a bookmark in a closing book. Tomorrow "
+                    "is soon enough. Good night.")
+                choices = ["One more short part", "Stop here and sleep"]
         return GeneratedChapter(text="\n\n".join(paragraphs), choices=choices,
                                 state_delta=state_delta)
 

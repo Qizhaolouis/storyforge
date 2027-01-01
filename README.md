@@ -19,7 +19,7 @@ Characters and timeline live in a **story bible** the system maintains
 for coherence. You can view and edit it, lock facts that must never be
 contradicted, but you never have to touch it.
 
-## Three modes
+## Modes
 
 - **📖 Reader mode** — give a direction, get a plot you did not think
   of. Steering choices at every chapter end.
@@ -32,6 +32,15 @@ contradicted, but you never have to touch it.
   is binding, consequences land (stats, inventory, story flags),
   failure is allowed, and every chapter ends at a decision point with
   real trade-offs. No fake choices that converge immediately.
+- **🎭 Roleplay mode** — you play a character. Type or speak your lines
+  (browser speech recognition built in); the AI narrates and plays
+  everyone else, and never writes dialogue for your character. Scenes
+  hand back to you at your turn.
+- **🔍 Mystery mode** — fair-play detective fiction with a clue ledger.
+  Clues are planted consistently, never retconned; accuse with
+  evidence, search, or interrogate.
+- **🌙 Bedtime mode** — low-stakes, warm, slow chapters that end at a
+  restful pause. No cliffhanger stress.
 
 ## The freedom dial
 

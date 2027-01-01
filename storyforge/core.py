@@ -66,7 +66,10 @@ class Project:
     timeline: list[TimelineEvent] = field(default_factory=list)
     chapters: list[Chapter] = field(default_factory=list)
     default_freedom: int = 50      # 0 = strict to bible, 100 = free rein
-    mode: str = "reader"           # reader | learn | choose
+    mode: str = "reader"           # reader | learn | choose | roleplay |
+                                   # mystery | bedtime
+    player_character: str = ""     # roleplay: character the user plays
+    clues: list[str] = field(default_factory=list)  # mystery: clue ledger
     # Learn mode: real knowledge woven into the fiction.
     learning_subject: str = ""     # e.g. "唐朝历史" / "Spanish B1" / "物理"
     learning_level: str = ""       # e.g. "入门" / "高考" / "B1"
@@ -109,6 +112,8 @@ class Project:
             chapters=[Chapter(**c) for c in data.get("chapters", [])],
             default_freedom=data.get("default_freedom", 50),
             mode=data.get("mode", "reader"),
+            player_character=data.get("player_character", ""),
+            clues=data.get("clues", []),
             learning_subject=data.get("learning_subject", ""),
             learning_level=data.get("learning_level", ""),
             learning_goals=data.get("learning_goals", []),
