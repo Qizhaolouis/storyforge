@@ -1,6 +1,12 @@
 # StoryForge
 
+[中文说明](README.zh.md)
+
 **给个大概方向，剩下的交给 AI。你是读者，不是作者。**
+
+Interface in 中文 / English / Español / 日本語. Novel language is
+independent: read a Spanish novel from a Chinese interface, learn
+Japanese through a mystery, and so on (zh/en/es/ja/ko/fr/de/...).
 
 Most AI novel tools are built for authors: outlines, scene beats, story
 bibles you maintain by hand. But many people do not want to author a

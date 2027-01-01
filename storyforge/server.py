@@ -47,9 +47,20 @@ border:1px solid var(--line);font-weight:400;text-align:left}
 .item b{color:var(--accent)}.item small{color:var(--muted);display:block}
 .issue{color:#ff8a80;font-size:13px;margin-top:8px}
 </style></head><body>
-<header><h1>StoryForge</h1><span>给个大概方向，剩下的交给 AI。你是读者，不是作者。</span></header>
+<header><h1>StoryForge</h1><span id="tagline">给个大概方向，剩下的交给 AI。你是读者，不是作者。</span>
+<span style="margin-left:auto"></span>
+<label style="margin:0">🌐 <select id="uilang" style="width:auto">
+<option value="zh">中文</option><option value="en">English</option>
+<option value="es">Español</option><option value="ja">日本語</option>
+</select></label>
+<label style="margin:0">📚 <select id="novellang" style="width:auto">
+<option value="auto">Auto</option><option value="zh">中文小说</option>
+<option value="en">English novel</option><option value="es">Novela en español</option>
+<option value="ja">日本語の小説</option><option value="ko">한국어 소설</option>
+<option value="fr">Roman en français</option><option value="de">Deutscher Roman</option>
+</select></label></header>
 <main>
-<section class="card"><h2>模式</h2>
+<section class="card"><h2 id="modeh">模式</h2>
 <select id="mode">
 <option value="reader">📖 读者模式：给方向，AI 写你没想过的剧情</option>
 <option value="learn">🎓 学习模式：小说里学真实历史/语言/知识</option>
@@ -66,7 +77,7 @@ border:1px solid var(--line);font-weight:400;text-align:left}
 <label>水平</label><input id="level" placeholder="入门 / 高考 / B1">
 <label>学习目标（逗号分隔）</label><input id="goals" placeholder="安史之乱, 科举制度">
 </div>
-<h2 style="margin-top:16px">故事方向</h2>
+<h2 id="dirh" style="margin-top:16px">故事方向</h2>
 <label>书名</label><input id="title">
 <label>一句话设定 / 大概方向</label><textarea id="premise" placeholder="例：一个落魄棋手在地下棋局里赌上了自己的记忆"></textarea>
 <label>类型</label><input id="genre" placeholder="悬疑 / 都市 / 玄幻 / 言情">
@@ -85,14 +96,14 @@ border:1px solid var(--line);font-weight:400;text-align:left}
 <div id="chapter">填好左边，点「生成下一章」。人物和时间线在右边，AI 会自动维护，你也可以改。</div>
 <div id="choices"></div>
 </section>
-<aside class="card"><h2>状态（自选模式）</h2>
+<aside class="card"><h2 id="stateh">状态（自选模式）</h2>
 <div id="gamestate"><small>暂无</small></div>
-<h2 style="margin-top:20px">故事圣经（AI 自动维护）</h2>
+<h2 id="bibleh" style="margin-top:20px">故事圣经（AI 自动维护）</h2>
 <div id="characters"></div>
 <label>加人物（名字 / 身份 / 一句话）</label>
 <input id="newchar" placeholder="林晚 / 主角 / 棋手，记忆有缺口">
 <button class="ghost" id="addchar">+ 加人物</button>
-<h2 style="margin-top:20px">时间线</h2>
+<h2 id="tlh" style="margin-top:20px">时间线</h2>
 <div id="timeline"></div>
 <label>加事件（时间 / 事件，前面加 ! 表示锁定）</label>
 <input id="newevent" placeholder="!三年前 / 主角输掉了记忆">
@@ -102,6 +113,29 @@ border:1px solid var(--line);font-weight:400;text-align:left}
 <script>
 const $=id=>document.getElementById(id);
 let project=null;
+const I18N={
+ zh:{tagline:"给个大概方向，剩下的交给 AI。你是读者，不是作者。",modeh:"模式",
+  dirh:"故事方向",stateh:"状态（自选模式）",bibleh:"故事圣经（AI 自动维护）",
+  tlh:"时间线",gen:"生成下一章",writing:"AI 正在写…"},
+ en:{tagline:"Give a rough direction. AI writes the novel. You are the reader, not the author.",
+  modeh:"Mode",dirh:"Story direction",stateh:"State (choose mode)",
+  bibleh:"Story bible (AI-maintained)",tlh:"Timeline",
+  gen:"Generate next chapter",writing:"AI is writing…"},
+ es:{tagline:"Da una dirección general. La IA escribe la novela. Eres el lector, no el autor.",
+  modeh:"Modo",dirh:"Dirección de la historia",stateh:"Estado (modo elección)",
+  bibleh:"Biblia de la historia (mantenida por IA)",tlh:"Línea de tiempo",
+  gen:"Generar el siguiente capítulo",writing:"La IA está escribiendo…"},
+ ja:{tagline:"大まかな方向をください。AIが小説を書きます。あなたは読者です。",
+  modeh:"モード",dirh:"物語の方向",stateh:"状態（選択モード）",
+  bibleh:"ストーリーバイブル（AIが管理）",tlh:"タイムライン",
+  gen:"次の章を生成",writing:"AIが書いています…"}};
+let uiLang=localStorage.getItem("sf-lang")||"zh";
+function applyLang(){$("uilang").value=uiLang;const t=I18N[uiLang];
+ for(const k of["tagline","modeh","dirh","stateh","bibleh","tlh"])
+  $(k).textContent=t[k];
+ $("gen").textContent=t.gen;document.documentElement.lang=uiLang}
+$("uilang").onchange=()=>{uiLang=$("uilang").value;
+ localStorage.setItem("sf-lang",uiLang);applyLang()};
 function fdesc(v){return v<=25?"严格模式：只扩写大纲，不发明新人物新事件":
  v<=60?"平衡模式：可发明场景细节，不改人物与锁定事件":
  "读者模式：AI 自由发明你没想过的剧情，只守设定与禁忌"}
@@ -119,7 +153,7 @@ $("mode").onchange=()=>{$("learnfields").style.display=
   "下一章你想往哪走（可空，空着就是让 AI 给你惊喜）"};
 $("mic").onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){$("mic").textContent="🎤 当前浏览器不支持语音输入，请打字";return}
- const rec=new SR();rec.lang="zh-CN";rec.interimResults=false;
+ const rec=new SR();rec.lang={zh:"zh-CN",en:"en-US",es:"es-ES",ja:"ja-JP"}[uiLang]||"zh-CN";rec.interimResults=false;
  $("mic").textContent="🎤 正在听…说完自动填入";
  rec.onresult=e=>{$("steering").value=e.results[0][0].transcript;
   $("mic").textContent="🎤 按住说话（语音输入）"};
@@ -128,6 +162,7 @@ $("mic").onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechReco
 function render(){
  $("mode").value=project.mode||"reader";$("mode").onchange();
  $("player").value=project.player_character||"";
+ $("novellang").value=project.language||"auto";applyLang();
  $("subject").value=project.learning_subject||"";
  $("level").value=project.learning_level||"";
  $("goals").value=(project.learning_goals||[]).join(",");
@@ -162,6 +197,7 @@ async function generate(steering){
  const r=await api("/api/generate",{title:$("title").value,premise:$("premise").value,
   genre:$("genre").value,tone:$("tone").value,taboos:$("taboos").value,
   mode:$("mode").value,player_character:$("player").value,
+  language:$("novellang").value,
   learning_subject:$("subject").value,
   learning_level:$("level").value,learning_goals:$("goals").value,
   freedom:+$("freedom").value,steering:steering??$("steering").value});
@@ -194,7 +230,7 @@ class App:
         p = self.project
         for key in ("title", "premise", "genre", "tone", "mode",
                     "learning_subject", "learning_level",
-                    "player_character"):
+                    "player_character", "language"):
             if payload.get(key):
                 setattr(p, key, payload[key])
         if payload.get("learning_goals"):

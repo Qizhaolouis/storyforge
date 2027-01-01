@@ -123,6 +123,20 @@ class ModeTest(unittest.TestCase):
         self.assertIn("晚安", result.text)
 
 
+    def test_novel_language_independent_of_premise(self):
+        project = sample_project()
+        project.language = "es"
+        prompt = build_prompt(project, Chapter(number=1, freedom=70))
+        self.assertIn("in Spanish", prompt)
+        result = MockGenerator().generate(
+            project, Chapter(number=1, freedom=70))
+        self.assertIn("capítulo", result.text)
+        project.language = "ja"
+        result = MockGenerator().generate(
+            project, Chapter(number=1, freedom=70))
+        self.assertIn("扉", result.text)
+
+
 class AppTest(unittest.TestCase):
     def test_generate_flow_persists(self):
         import tempfile

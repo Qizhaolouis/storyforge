@@ -28,6 +28,21 @@ from dataclasses import dataclass
 from .core import Chapter, Project
 
 
+LANGUAGES = {
+    "zh": "Simplified Chinese", "en": "English", "es": "Spanish",
+    "ja": "Japanese", "ko": "Korean", "fr": "French", "de": "German",
+    "pt": "Portuguese", "ru": "Russian", "ar": "Arabic", "hi": "Hindi",
+}
+
+
+def language_instruction(project: Project) -> str:
+    if project.language in LANGUAGES:
+        return (f"Write the entire chapter, including any recap or quiz, "
+                f"in {LANGUAGES[project.language]}, regardless of the "
+                f"language of these instructions.")
+    return "Match the language of the premise."
+
+
 def freedom_rules(freedom: int) -> str:
     if freedom <= 25:
         return (
@@ -92,7 +107,7 @@ AI freedom: {chapter.freedom}/100
 {mode_rules(project)}
 
 Write the chapter prose only. No meta commentary, no chapter summary.
-Aim for 1200-2000 words. Match the language of the premise."""
+Aim for 1200-2000 words. {language_instruction(project)}"""
 
 
 def mode_rules(project: Project) -> str:
@@ -187,7 +202,11 @@ class MockGenerator:
 
     def generate(self, project: Project, chapter: Chapter,
                  steering: str = "", taboos: str = "") -> GeneratedChapter:
-        zh = any("\u4e00" <= ch <= "\u9fff" for ch in project.premise)
+        lang = project.language
+        if lang not in LANGUAGES:
+            lang = "zh" if any("\u4e00" <= ch <= "\u9fff"
+                               for ch in project.premise) else "en"
+        zh = lang == "zh"
         names = [c.name for c in project.characters] or (
             ["林晚"] if zh else ["Mara"])
         hero = chapter.pov or names[0]
@@ -195,7 +214,48 @@ class MockGenerator:
         direction = steering or chapter.outline or project.premise
         freedom = chapter.freedom
 
-        if zh:
+        if lang == "es":
+            paragraphs = [
+                f"El capítulo {chapter.number} comenzó cuando {hero} abrió "
+                f"la puerta. {direction}: la idea llevaba semanas dando "
+                f"vueltas y por fin había aterrizado.",
+                f"{other} esperaba donde terminaba la luz. «Viniste al "
+                f"final», dijo. {hero} no respondió; solo se aferró más "
+                f"fuerte a lo que llevaba consigo.",
+            ]
+            if freedom > 60:
+                paragraphs.append(
+                    f"Nadie esperaba a la tercera figura detrás de {other}. "
+                    f"El nombre que pronunció arrastró a {hero} a una noche "
+                    f"de lluvia de años atrás, y un secreto que debía "
+                    f"seguir enterrado apareció sobre la mesa.")
+            paragraphs.append(
+                f"En la puerta, {other} bajó la voz: «La próxima vez, el "
+                f"precio cambia». {hero} salió a la noche con el corazón "
+                f"más rápido que al llegar. Esto no había terminado.")
+            choices = [f"{hero} investiga el secreto esa misma noche",
+                       f"{other} fuerza una confrontación",
+                       "Salto de tres días: todo ha cambiado"]
+        elif lang == "ja":
+            paragraphs = [
+                f"第{chapter.number}章は、{hero}が扉を開けた瞬間に始まった。"
+                f"{direction}——その考えは何週間も巡り、ついに形になった。",
+                f"{other}は光の届かない場所で待っていた。「やはり来たか」。"
+                f"{hero}は答えず、抱えたものを強く握りしめた。",
+            ]
+            if freedom > 60:
+                paragraphs.append(
+                    f"誰も予想しなかった。{other}の背後に第三の人物がいた。"
+                    f"その名を聞いた瞬間、{hero}は何年も前の雨の夜へ"
+                    f"引き戻された。葬られたはずの秘密が、目の前に現れた。")
+            paragraphs.append(
+                f"扉の前で{other}は声を落とした。「次は値段が変わる」。"
+                f"{hero}は来たときより速い鼓動で夜へ出た。"
+                f"これはまだ終わっていない。")
+            choices = [f"{hero}がその夜のうちに秘密を調べる",
+                       f"{other}が対決を仕掛ける",
+                       "三日後へ跳ぶ。すべてが変わっている"]
+        elif zh:
             paragraphs = [
                 f"第{chapter.number}章的故事，从{hero}推开那扇门开始。"
                 f"{direction}——这句话在{hero}心里转了很久，直到此刻才落到实处。",
