@@ -26,6 +26,7 @@ import urllib.request
 from dataclasses import dataclass
 
 from .core import Chapter, Project
+from .repetition import avoid_list
 
 
 LANGUAGES = {
@@ -105,6 +106,14 @@ Reader steering for this chapter: {steering or '(none)'}
 AI freedom: {chapter.freedom}/100
 {freedom_rules(chapter.freedom)}
 {mode_rules(project)}
+
+Style rules (anti-AI-tell):
+- Vary sentence length hard: fragments next to long sentences.
+- Concrete verbs over adjectives; one sensory channel per scene,
+  rotate which one (sound, touch, smell, temperature, light).
+- Dialogue carries subtext; characters rarely say exactly what they mean.
+- Never reuse these overused phrases from earlier chapters:
+  {', '.join(avoid_list(project, chapter.number)) or '(none yet)'}
 
 Write the chapter prose only. No meta commentary, no chapter summary.
 Aim for 1200-2000 words. {language_instruction(project)}"""

@@ -137,6 +137,19 @@ class ModeTest(unittest.TestCase):
         self.assertIn("扉", result.text)
 
 
+    def test_repetition_guard_bans_overused_phrases(self):
+        from storyforge.repetition import avoid_list, repeated_phrases
+        text = "他的心跳得很快。" * 5 + "她的心跳得很快。" * 3
+        phrases = dict(repeated_phrases(text))
+        self.assertTrue(any("心跳" in p for p in phrases))
+        project = sample_project()
+        project.chapters.append(Chapter(number=1, text=text))
+        banned = avoid_list(project, upto_chapter=2)
+        self.assertTrue(banned)
+        prompt = build_prompt(project, Chapter(number=2, freedom=70))
+        self.assertIn(banned[0], prompt)
+
+
 class AppTest(unittest.TestCase):
     def test_generate_flow_persists(self):
         import tempfile

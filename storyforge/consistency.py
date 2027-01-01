@@ -14,6 +14,7 @@ import re
 from dataclasses import dataclass
 
 from .core import Chapter, Project
+from .repetition import repetition_report
 
 
 @dataclass
@@ -47,6 +48,14 @@ def check_chapter(project: Project, chapter: Chapter) -> list[Issue]:
                     "warning",
                     f"'{name}' appears {candidates.count(name)} times but "
                     f"is not in the bible (strict mode invents nobody)."))
+
+    report = repetition_report(text)
+    if report["score"] > 0.02 and report["phrases"]:
+        worst = ", ".join(f"'{p}'×{c}" for p, c in report["phrases"][:5])
+        issues.append(Issue(
+            "warning",
+            f"Repetitive wording (score {report['score']}): {worst}. "
+            f"Rewrite those passages with fresh phrasing."))
 
     for event in project.timeline:
         if event.locked and event.chapter == chapter.number:
